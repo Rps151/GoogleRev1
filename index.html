@@ -1,0 +1,725 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Honest Reviews — Compliant Review Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --paper:#f4ece1; --paper2:#efe4d4; --card:#fffdf8; --ink:#2b2320; --ink2:#6a5d52;
+    --line:#e4d7c4; --accent:#c4562f; --accent-d:#a8431f; --gold:#d99c45; --sage:#5d7d5a;
+    --shadow:0 1px 2px rgba(43,35,32,.06),0 8px 24px rgba(43,35,32,.08);
+    --shadow-lg:0 4px 12px rgba(43,35,32,.08),0 24px 48px rgba(43,35,32,.14);
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Hanken Grotesk',sans-serif;color:var(--ink);
+    background:var(--paper);
+    background-image:radial-gradient(900px 500px at 85% -10%,rgba(217,156,69,.18),transparent 60%),
+                     radial-gradient(700px 500px at -5% 110%,rgba(196,86,47,.12),transparent 55%);
+    -webkit-font-smoothing:antialiased;line-height:1.5;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  }
+  .display{font-family:'Fraunces',serif}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  input,textarea,select{font-family:inherit}
+
+  /* demo control bar */
+  .demobar{position:sticky;top:0;z-index:20;background:rgba(43,35,32,.96);color:#f4ece1;
+    backdrop-filter:blur(8px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:9px 16px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .demobar .tag{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#d99c45;font-weight:700}
+  .demobar .seg{display:flex;background:rgba(255,255,255,.08);border-radius:10px;padding:3px}
+  .demobar .seg button{color:#cdbfae;padding:5px 13px;border-radius:7px;font-size:12.5px;font-weight:600}
+  .demobar .seg button.on{background:#f4ece1;color:#2b2320}
+  .demobar select{background:rgba(255,255,255,.08);color:#f4ece1;border:1px solid rgba(255,255,255,.14);
+    border-radius:8px;padding:5px 8px;font-size:12.5px}
+  .demobar .spacer{flex:1}
+  .demobar .scan{background:var(--accent);color:#fff;padding:6px 14px;border-radius:8px;font-weight:600;font-size:12.5px}
+
+  .stage{position:relative;z-index:2;min-height:calc(100vh - 44px);display:flex;justify-content:center;padding:26px 16px 60px}
+
+  /* phone */
+  .phone{width:100%;max-width:430px}
+  .screen{background:var(--card);border-radius:26px;box-shadow:var(--shadow-lg);
+    border:1px solid var(--line);overflow:hidden;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  .hero{padding:34px 26px 26px;background:
+      linear-gradient(180deg,rgba(217,156,69,.14),transparent);position:relative}
+  .photo{position:relative;height:170px;background:#e4d7c4;overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo .photo-grad{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(255,253,248,.92) 100%)}
+  .photo.noimg{display:none}
+  .photo + .hero{padding-top:14px}
+  .hero .kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .hero h1{font-size:30px;line-height:1.08;margin-top:10px;font-weight:600;letter-spacing:-.01em}
+  .hero p{color:var(--ink2);margin-top:10px;font-size:15px}
+  .body{padding:8px 26px 30px}
+
+  /* stars */
+  .stars{display:flex;gap:8px;justify-content:center;margin:30px 0 8px}
+  .star{font-size:42px;line-height:1;color:#e0d3bf;transition:transform .12s ease,color .12s ease;
+    -webkit-text-stroke:0}
+  .star:hover{transform:scale(1.12)}
+  .star.lit{color:var(--gold);text-shadow:0 4px 14px rgba(217,156,69,.45)}
+  .ratelabel{text-align:center;color:var(--ink2);font-size:13.5px;height:18px;font-weight:500}
+
+  label.fld{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:18px 0 7px}
+  textarea,input.txt{width:100%;border:1.5px solid var(--line);background:#fffefb;border-radius:14px;
+    padding:13px 14px;font-size:15px;color:var(--ink);resize:vertical;transition:border-color .15s}
+  textarea:focus,input.txt:focus{outline:none;border-color:var(--accent)}
+  textarea::placeholder{color:#b7a895}
+  .hint{font-size:12.5px;color:var(--ink2);margin-top:7px}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:14px;
+    padding:15px 18px;font-size:15.5px;font-weight:700;transition:transform .12s,box-shadow .2s,background .2s}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(196,86,47,.32)}
+  .btn-primary:hover{background:var(--accent-d)}
+  .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--ink2)}
+  .btn-soft{background:var(--paper2);color:var(--ink)}
+  .btn-soft:hover{background:#e7dac6}
+  .stack{display:flex;flex-direction:column;gap:11px;margin-top:22px}
+  .row{display:flex;gap:11px}
+  .row .btn{flex:1}
+
+  .check{display:flex;align-items:flex-start;gap:11px;margin-top:18px;padding:13px 14px;
+    background:var(--paper2);border-radius:13px;cursor:pointer;user-select:none}
+  .check input{margin-top:3px;width:17px;height:17px;accent-color:var(--accent);flex:none}
+  .check span{font-size:13.5px;color:var(--ink2)}
+  .check b{color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);
+    background:#fffefb;font-size:13.5px;font-weight:600;color:var(--ink);transition:.12s}
+  .chip:hover{border-color:var(--ink2)}
+  .chip:active{transform:scale(.97)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(196,86,47,.25)}
+
+  /* AI draft */
+  .variants{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .variant{display:flex;flex-direction:column;gap:5px;text-align:left;width:100%;border:1.5px solid var(--line);
+    background:#fffefb;border-radius:14px;padding:13px 15px;transition:border-color .15s,background .15s,transform .1s}
+  .variant:hover{border-color:var(--ink2)}
+  .variant.sel{border-color:var(--accent);background:#fff;box-shadow:0 4px 14px rgba(196,86,47,.13)}
+  .variant:active{transform:scale(.995)}
+  .vvoice{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+  .variant.sel .vvoice{color:var(--accent-d)}
+  .vtext{font-size:14px;color:var(--ink);line-height:1.5}
+  .draftbox{position:relative;margin-top:6px}
+  .draftbox textarea{min-height:172px;line-height:1.6;font-size:15.5px;padding:16px}
+  .ailabel{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);margin:16px 0 8px;font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--sage)}
+  .thinking{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14px;padding:40px 0;justify-content:center}
+  .spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .wc{font-size:12px;color:var(--ink2);text-align:right;margin-top:6px}
+
+  .done{text-align:center;padding:46px 26px 50px;animation:pop .4s ease both}
+  .done .ic{width:70px;height:70px;border-radius:50%;background:var(--sage);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:34px;margin:0 auto 20px;box-shadow:0 10px 26px rgba(93,125,90,.35)}
+  .done h2{font-size:24px;font-weight:600;margin-bottom:8px}
+  .done p{color:var(--ink2);font-size:15px;max-width:300px;margin:0 auto}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);z-index:50;
+    background:var(--ink);color:#f4ece1;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;
+    opacity:0;transition:.3s;box-shadow:var(--shadow-lg)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .powered{text-align:center;font-size:11.5px;color:var(--ink2);margin-top:16px;opacity:.75}
+
+  /* ===== DASHBOARD ===== */
+  .dash{width:100%;max-width:1080px;animation:rise .5s ease both}
+  .dhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .dhead h1{font-family:'Fraunces',serif;font-size:34px;font-weight:600;letter-spacing:-.01em}
+  .dhead p{color:var(--ink2);margin-top:4px;font-size:14.5px}
+  .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:4px}
+  .tabs button{padding:9px 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2)}
+  .tabs button.on{background:var(--ink);color:var(--paper)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:24px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 16px;box-shadow:var(--shadow)}
+  .stat .k{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2);font-weight:700}
+  .stat .v{font-family:'Fraunces',serif;font-size:34px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
+  .stat .s{font-size:12.5px;color:var(--ink2);margin-top:2px}
+  .stat.accent .v{color:var(--accent)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow);margin-bottom:20px}
+  .panel h3{font-family:'Fraunces',serif;font-size:19px;font-weight:600;margin-bottom:4px}
+  .panel .sub{font-size:13px;color:var(--ink2);margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+
+  .bar{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+  .bar .lbl{width:54px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:3px}
+  .bar .track{flex:1;height:11px;background:var(--paper2);border-radius:6px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--gold),var(--accent));transition:width .6s cubic-bezier(.2,.7,.2,1)}
+  .bar .n{width:30px;text-align:right;font-size:13px;color:var(--ink2);font-weight:600}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);font-weight:700;padding:0 10px 10px;border-bottom:1px solid var(--line)}
+  td{padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink)}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px}
+  .pill.pos{background:rgba(93,125,90,.14);color:var(--sage)}
+  .pill.neg{background:rgba(196,86,47,.13);color:var(--accent)}
+  .snip{color:var(--ink2);max-width:420px;line-height:1.5}
+  .empty{text-align:center;color:var(--ink2);padding:34px 10px;font-size:14px}
+
+  .bizlist{display:flex;flex-direction:column;gap:12px}
+  .biz{display:flex;align-items:center;gap:16px;padding:15px 16px;border:1px solid var(--line);border-radius:14px;background:#fffefb}
+  .biz .av{width:46px;height:46px;border-radius:12px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:20px;font-weight:600;flex:none}
+  .biz .meta{flex:1;min-width:0}
+  .biz .meta .nm{font-weight:700;font-size:15.5px}
+  .biz .meta .dt{font-size:12.5px;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .biz .acts{display:flex;gap:8px;flex:none}
+  .mini{font-size:12.5px;font-weight:600;padding:8px 12px;border-radius:10px;background:var(--paper2);color:var(--ink)}
+  .mini:hover{background:#e7dac6}
+  .mini.danger{color:var(--accent)}
+  .statusdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--sage)}
+  .statusdot.off{background:#c2b3a0}
+
+  /* modal */
+  .ov{position:fixed;inset:0;z-index:60;background:rgba(43,35,32,.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px}
+  .ov.show{display:flex}
+  .modal{background:var(--card);border-radius:22px;max-width:440px;width:100%;box-shadow:var(--shadow-lg);max-height:92vh;overflow:auto;animation:pop .3s ease both}
+  .modal .mh{padding:22px 24px 0;display:flex;justify-content:space-between;align-items:flex-start}
+  .modal .mh h3{font-family:'Fraunces',serif;font-size:21px;font-weight:600}
+  .modal .x{font-size:22px;color:var(--ink2);line-height:1;padding:2px 6px;border-radius:8px}
+  .modal .x:hover{background:var(--paper2)}
+  .modal .mb{padding:16px 24px 24px}
+  .qrwrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 0}
+  .qrcard{padding:16px;background:#fff;border-radius:16px;border:1px solid var(--line)}
+  .qrurl{font-size:12px;color:var(--ink2);word-break:break-all;text-align:center;background:var(--paper2);padding:8px 12px;border-radius:9px}
+</style>
+
+<div class="demobar">
+  <span class="tag">Demo&nbsp;controls</span>
+  <div class="seg">
+    <button id="m-cust" class="on" onclick="setMode('customer')">Customer</button>
+    <button id="m-admin" onclick="setMode('admin')">Owner dashboard</button>
+  </div>
+  <span id="scanwrap" style="display:flex;align-items:center;gap:8px">
+    <span style="color:#9d8e7c">Simulate scan of</span>
+    <select id="bizpick" onchange="rescan()"></select>
+    <button class="scan" onclick="rescan()">↻ Rescan</button>
+  </span>
+  <span class="spacer"></span>
+  <span style="color:#9d8e7c;font-size:11.5px">data saved to this Claude session</span>
+</div>
+
+<div class="stage" id="stage"></div>
+<div class="toast" id="toast"></div>
+
+<!-- modal -->
+<div class="ov" id="ov" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+/* =================================================================
+   STORAGE  — uses Claude artifact persistent storage when available,
+   falls back to in-memory. All logic is portable to Supabase.
+==================================================================*/
+const mem={};
+const Store={
+  async get(k){ try{ if(window.storage){ const r=await window.storage.get(k); return r?r.value:null; } }catch(e){} return (k in mem)?mem[k]:null; },
+  async set(k,v){ mem[k]=v; try{ if(window.storage){ await window.storage.set(k,v); } }catch(e){} }
+};
+const TABLES=['businesses','reviews','feedback','events'];
+const db={businesses:[],reviews:[],feedback:[],events:[]};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'id'+Math.random().toString(36).slice(2)+Date.now());
+const now=()=>new Date().toISOString();
+
+async function loadDB(){
+  for(const t of TABLES){ const raw=await Store.get('ra_'+t); db[t]=raw?JSON.parse(raw):[]; }
+  if(db.businesses.length===0){ seed(); return; }
+  // refresh older demo seeds to the current restaurant + link + photo
+  let m=false;
+  db.businesses.forEach(b=>{
+    if(/DEMO_/.test(b.google_review_url||'')||/71fxuNTUUHzcP5qq5/.test(b.google_review_url||'')){ b.google_review_url=DEMO_REVIEW_URL; m=true; }
+    if(b.qr_slug==='maple-steam'){ Object.assign(b,{name:'Delhi Zafran Family Restaurant',business_type:'Restaurant',google_review_url:DEMO_REVIEW_URL,photo_url:DEMO_PHOTO,qr_slug:'delhi-zafran-castle-mill'}); m=true; }
+    if(b.qr_slug==='copper-skillet'){ b._remove=true; m=true; }
+  });
+  if(db.businesses.some(b=>b._remove)) db.businesses=db.businesses.filter(b=>!b._remove);
+  if(m) save('businesses');
+}
+async function save(t){ await Store.set('ra_'+t,JSON.stringify(db[t])); }
+const DEMO_REVIEW_URL='https://maps.app.goo.gl/WVyeVZJc53arNGCy5';
+const DEMO_PHOTO='https://lh3.googleusercontent.com/gps-cs-s/APNQkAHc3fAmihixofr4d_LfRp_96RUI-I3J7xgjs4uHKnpp0-w37xjcH-aLgck4YUcbtTzqFNyiXskCEQn5s0-ubztD7eC99msC-fFDZg4Bd_zXQ6rr3t7PPjBs2UKeta389vUYPoU=w1200-h800-k-no';
+function seed(){
+  db.businesses=[
+    {id:uid(),name:'Delhi Zafran Family Restaurant',business_type:'Restaurant',
+     google_review_url:DEMO_REVIEW_URL,photo_url:DEMO_PHOTO,
+     qr_slug:'delhi-zafran-castle-mill',status:'active',created_at:now()}
+  ];
+  save('businesses');
+}
+
+/* =================================================================
+   APP STATE
+==================================================================*/
+let mode='customer';
+let adminTab='analytics';
+let activeBizId=null;
+let cust={step:'rating',rating:0,notes:'',factors:[],shareWithOwner:true,draft:'',variants:[],selIdx:0};
+
+const stage=()=>document.getElementById('stage');
+const bizById=id=>db.businesses.find(b=>b.id===id);
+
+function setMode(m){
+  mode=m;
+  document.getElementById('m-cust').classList.toggle('on',m==='customer');
+  document.getElementById('m-admin').classList.toggle('on',m==='admin');
+  document.getElementById('scanwrap').style.display=m==='customer'?'flex':'none';
+  render();
+}
+
+function fillBizPick(){
+  const sel=document.getElementById('bizpick');
+  sel.innerHTML=db.businesses.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  if(!activeBizId||!bizById(activeBizId)) activeBizId=db.businesses[0]?.id||null;
+  sel.value=activeBizId;
+}
+function rescan(){
+  activeBizId=document.getElementById('bizpick').value;
+  cust={step:'rating',rating:0,notes:'',factors:[],shareWithOwner:true,draft:'',variants:[],selIdx:0};
+  logEvent(activeBizId,'scan');
+  if(mode!=='customer') setMode('customer'); else render();
+}
+function logEvent(bizId,type,extra={}){ db.events.push({id:uid(),business_id:bizId,type,...extra,created_at:now()}); save('events'); }
+
+/* =================================================================
+   RENDER ROUTER
+==================================================================*/
+function render(){ mode==='customer'?renderCustomer():renderAdmin(); }
+
+/* ---------- CUSTOMER FLOW (compliant) ---------- */
+function renderCustomer(){
+  const b=bizById(activeBizId);
+  if(!b){ stage().innerHTML=`<div class="phone"><div class="screen"><div class="body"><p class="empty">Add a business in the Owner dashboard first.</p></div></div></div>`; return; }
+  let inner='';
+  if(cust.step==='rating') inner=screenRating(b);
+  else if(cust.step==='collect') inner=screenCollect(b);
+  else if(cust.step==='draft') inner=screenDraft(b);
+  else if(cust.step==='thanks') inner=screenThanks(b,'review');
+  else if(cust.step==='thanks_private') inner=screenThanks(b,'private');
+  stage().innerHTML=`<div class="phone"><div class="screen">${inner}</div><div class="powered">Reviews are written by you, in your words. ✦ Honest Reviews</div></div>`;
+  if(cust.step==='draft') maybeGenerate(b);
+}
+
+function screenRating(b){
+  const labels=['','Poor','Could be better','It was okay','Great','Loved it!'];
+  const photo=b.photo_url?`<div class="photo"><img src="${esc(b.photo_url)}" alt="${esc(b.name)}" onerror="this.parentNode.classList.add('noimg')"><div class="photo-grad"></div></div>`:'';
+  return `
+  ${photo}
+  <div class="hero">
+    <div class="kicker">Thanks for visiting</div>
+    <h1 class="display">${esc(b.name)}</h1>
+    <p>How was your experience today? Your honest rating helps a lot.</p>
+  </div>
+  <div class="body">
+    <div class="stars" id="stars">
+      ${[1,2,3,4,5].map(n=>`<button class="star ${n<=cust.rating?'lit':''}" data-n="${n}" onmouseover="hoverStar(${n})" onmouseout="hoverStar(0)" onclick="pickRating(${n})">★</button>`).join('')}
+    </div>
+    <div class="ratelabel" id="ratelabel">${labels[cust.rating]||'Tap a star'}</div>
+  </div>`;
+}
+function hoverStar(n){
+  document.querySelectorAll('#stars .star').forEach(s=>{
+    s.classList.toggle('lit', +s.dataset.n <= (n||cust.rating));
+  });
+}
+function pickRating(n){
+  cust.rating=n;
+  logEvent(activeBizId,'rating',{rating:n});
+  cust.step='collect';
+  render();
+}
+
+function screenCollect(b){
+  const happy=cust.rating>=4;
+  const head=happy?'So glad you enjoyed it!':'Thanks for being honest.';
+  const sub=happy
+    ? 'Tell us what stood out, in your own words. We can help you shape it into a Google review — but only ever using what you actually say.'
+    : 'We appreciate the feedback. You can share it privately with the owner so they can improve, post a public review, or both — it’s entirely your choice.';
+  const primaryLabel=happy?'Help me write my Google review':'Write a Google review in my words';
+  return `
+  <div class="hero">
+    <div class="kicker">${happy?'Your experience':'Help them improve'}</div>
+    <h1 class="display">${esc(head)}</h1>
+    <p>${sub}</p>
+  </div>
+  <div class="body">
+    <label class="fld">${happy?'What stood out?':'What let you down?'} <span style="font-weight:500;color:var(--ink2)">Tap any that apply</span></label>
+    <div class="chips">
+      ${FACTORS.map(f=>`<button type="button" class="chip ${cust.factors.includes(f)?'on':''}" onclick="toggleFactor('${f}')">${cust.factors.includes(f)?'✓ ':''}${f}</button>`).join('')}
+    </div>
+    <label class="fld" style="margin-top:16px">Anything else? <span style="font-weight:500;color:var(--ink2)">(optional)</span></label>
+    <textarea id="notes" rows="3" placeholder="${happy?'e.g. loved the corner seating…':'e.g. the wait was long…'}">${esc(cust.notes)}</textarea>
+    <div class="hint">We never invent details. Your tags and notes are the only things your review is based on.</div>
+
+    <label class="check">
+      <input type="checkbox" id="shareowner" ${cust.shareWithOwner?'checked':''}>
+      <span>Also send these notes <b>privately to the owner</b> so they can act on them</span>
+    </label>
+
+    <div class="stack">
+      <button class="btn btn-primary" onclick="goDraft()">${primaryLabel}</button>
+      <button class="btn btn-ghost" onclick="sendPrivate()">Send privately to the owner instead</button>
+    </div>
+  </div>`;
+}
+const FACTORS=['Food','Service','Ambience','Staff','Value for Money'];
+function toggleFactor(f){ readNotes(); const i=cust.factors.indexOf(f); if(i>=0)cust.factors.splice(i,1); else cust.factors.push(f); render(); }
+function buildNotes(){
+  const parts=[];
+  if(cust.factors.length) parts.push((cust.rating>=4?'Liked: ':'Fell short on: ')+cust.factors.join(', '));
+  if(cust.notes.trim()) parts.push(cust.notes.trim());
+  return parts.join('. ');
+}
+function readNotes(){ const t=document.getElementById('notes'); if(t)cust.notes=t.value; const c=document.getElementById('shareowner'); if(c)cust.shareWithOwner=c.checked; }
+function goDraft(){
+  readNotes();
+  if(!cust.factors.length && !cust.notes.trim()){ toast('Tap a tag or add a few words'); return; }
+  if(cust.shareWithOwner) storePrivate();
+  cust.draft=''; cust.variants=[]; cust.step='draft'; render();
+}
+function sendPrivate(){ readNotes(); storePrivate(); cust.step='thanks_private'; render(); }
+function storePrivate(){
+  db.feedback.push({id:uid(),business_id:activeBizId,rating:cust.rating,feedback:buildNotes()||'(no note)',created_at:now()});
+  save('feedback');
+}
+
+/* ---------- AI DRAFT (compliant generation) ---------- */
+function screenDraft(b){
+  const generating=cust.variants.length===0;
+  return `
+  <div class="hero" style="padding-bottom:18px">
+    <div class="kicker">Your review</div>
+    <h1 class="display" style="font-size:26px">Three drafts, all in your words</h1>
+    <p>Pick the one that sounds most like you, then edit freely. You decide what gets posted.</p>
+  </div>
+  <div class="body">
+    ${generating
+      ? `<div class="thinking"><span class="spin"></span> Writing a few different takes…</div>`
+      : `<div class="ailabel"><span class="dot"></span> Pick a starting point</div>
+         <div class="variants">
+           ${cust.variants.map((v,i)=>`
+             <button class="variant ${i===cust.selIdx?'sel':''}" onclick="pickVariant(${i})">
+               <span class="vvoice">${esc(v.voice)}</span>
+               <span class="vtext">${esc(v.text)}</span>
+             </button>`).join('')}
+         </div>
+         <label class="fld" style="margin-top:20px">Your review <span style="font-weight:500;color:var(--ink2)">— edit anything</span></label>
+         <div class="draftbox"><textarea id="draft" rows="6" oninput="updWC()">${esc(cust.draft)}</textarea></div>
+         <div class="wc" id="wc"></div>`}
+    <div class="stack">
+      <button class="btn btn-primary" onclick="postReview()" ${generating?'disabled style="opacity:.5"':''}>Post to Google Review ↗</button>
+      <div class="row">
+        <button class="btn btn-soft" onclick="copyReview()" ${generating?'disabled style="opacity:.5"':''}>⧉ Copy</button>
+        <button class="btn btn-soft" onclick="regenerate()" ${generating?'disabled style="opacity:.5"':''}>↻ New takes</button>
+      </div>
+      <button class="btn btn-ghost" onclick="backCollect()">← Edit my notes</button>
+    </div>
+  </div>`;
+}
+function pickVariant(i){ cust.selIdx=i; cust.draft=cust.variants[i].text; render(); setTimeout(updWC,20); }
+function backCollect(){ cust.step='collect'; render(); }
+function updWC(){ const t=document.getElementById('draft'); if(t){cust.draft=t.value; const w=t.value.trim().split(/\s+/).filter(Boolean).length; document.getElementById('wc').textContent=w+' words';} }
+
+async function maybeGenerate(b){ if(cust.variants.length) return; const vs=await generateVariants(b,cust.rating,buildNotes()); cust.variants=vs; cust.selIdx=0; cust.draft=vs[0]?.text||''; render(); setTimeout(updWC,30); }
+async function regenerate(){ const b=bizById(activeBizId); cust.variants=[]; render(); const vs=await generateVariants(b,cust.rating,buildNotes()); cust.variants=vs; cust.selIdx=0; cust.draft=vs[0]?.text||''; render(); setTimeout(updWC,30); }
+
+const VOICE_POOL=['blunt one-liner','warm and personal','matter-of-fact','quietly enthusiastic','casual, like a text','reflective','specific and concrete','understated','chatty and quick'];
+function pick3(){ const p=[...VOICE_POOL],o=[]; while(o.length<3&&p.length) o.push(p.splice(Math.floor(Math.random()*p.length),1)[0]); return o; }
+function cap(s){ return s?s.charAt(0).toUpperCase()+s.slice(1):s; }
+
+async function generateVariants(b,rating,notes){
+  const voices=pick3();
+  const sys=`You help a real customer turn their OWN notes into honest, natural-sounding first-person Google reviews. Produce THREE drafts they can choose from.
+
+GROUNDING — never break:
+- Use ONLY what the customer actually said. Never invent specific facts: no dishes, names, prices, events or claims they did not mention.
+- Match their ${rating}-star sentiment honestly. If they were critical, the drafts stay critical.
+- The notes may list aspects the customer tapped (e.g. Food, Service). Write about those aspects in general, honest terms — never invent specific dishes, names, prices or events.
+
+SOUND LIKE A REAL PERSON, NOT AI:
+- The three drafts MUST differ clearly in length, structure and voice.
+- Use contractions and plain everyday words. Sentence fragments are fine. The casual one may start lowercase.
+- NEVER use these AI-review clichés: "I recently visited", "highly recommend", "from start to finish", "hidden gem", "top notch", "the staff were friendly and attentive", "a wonderful experience", "will definitely be back", "can't recommend enough", "second to none", "10/10", "exceeded expectations".
+- No marketing gloss. Write like someone typing quickly on their phone.
+
+Return ONLY a JSON array of exactly three objects, no markdown, no preamble:
+[{"voice":"<2-3 word label>","text":"<the review>"}]`;
+  const usr=`Business: ${b.name} (${b.business_type})
+Star rating: ${rating}/5
+Customer's exact notes: "${notes}"
+
+Write three drafts using these distinct voices: ${voices.join(' / ')}.`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1024,temperature:1,system:sys,messages:[{role:"user",content:usr}]})
+    });
+    const data=await res.json();
+    let text=(data.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();
+    text=text.replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+    const arr=JSON.parse(text);
+    const out=arr.filter(x=>x&&x.text).slice(0,3).map(x=>({voice:String(x.voice||'draft'),text:String(x.text).trim().replace(/^["“]|["”]$/g,'')}));
+    if(out.length) return out;
+    throw new Error('empty');
+  }catch(e){ return fallbackVariants(b,rating,notes); }
+}
+
+// Offline fallback — still uses ONLY the customer's own words, now varied across 3 forms
+function fallbackVariants(b,rating,notes){
+  const n=notes.trim().replace(/\s+/g,' ').replace(/[.!]+$/,'');
+  const low=n.charAt(0).toLowerCase()+n.slice(1);
+  return rating>=4
+    ? [{voice:'short',text:`${cap(n)}. Glad I stopped by ${b.name}.`},
+       {voice:'casual',text:`${low} — solid visit to ${b.name} honestly.`},
+       {voice:'plain',text:`Good experience at ${b.name}. ${cap(n)}.`}]
+    : [{voice:'honest',text:`${cap(n)}. Hope ${b.name} takes a look at this.`},
+       {voice:'short',text:`Bit of a mixed one at ${b.name}. ${cap(n)}.`},
+       {voice:'plain',text:`${cap(n)}. Just being straight about it.`}];
+}
+
+function postReview(){
+  const b=bizById(activeBizId);
+  db.reviews.push({id:uid(),business_id:activeBizId,rating:cust.rating,customer_notes:buildNotes(),generated_review:cust.draft.trim(),created_at:now()});
+  save('reviews');
+  logEvent(activeBizId,'review_posted',{rating:cust.rating});
+  // copy to clipboard so it's ready to paste, then open Google
+  navigator.clipboard?.writeText(cust.draft.trim()).catch(()=>{});
+  window.open(b.google_review_url,'_blank');
+  cust.step='thanks'; render();
+}
+function copyReview(){ const t=document.getElementById('draft'); navigator.clipboard?.writeText((t?t.value:cust.draft).trim()).then(()=>toast('Review copied')).catch(()=>toast('Copied')); }
+
+function screenThanks(b,kind){
+  if(kind==='private') return `
+    <div class="done">
+      <div class="ic" style="background:var(--gold)">✓</div>
+      <h2 class="display">Thank you</h2>
+      <p>Your feedback has gone straight to the owner of ${esc(b.name)}. It really helps them improve.</p>
+    </div>`;
+  return `
+    <div class="done">
+      <div class="ic">✓</div>
+      <h2 class="display">You’re all set!</h2>
+      <p>Your review is copied and ready to paste on Google. Thank you for taking the time — it means a lot to ${esc(b.name)}.</p>
+    </div>`;
+}
+
+/* =================================================================
+   ADMIN DASHBOARD
+==================================================================*/
+function renderAdmin(){
+  stage().innerHTML=`
+  <div class="dash">
+    <div class="dhead">
+      <div>
+        <h1>Owner dashboard</h1>
+        <p>Honest reviews, collected the compliant way — no gating, no fabrication.</p>
+      </div>
+      <div class="tabs">
+        <button class="${adminTab==='analytics'?'on':''}" onclick="setTab('analytics')">Analytics</button>
+        <button class="${adminTab==='businesses'?'on':''}" onclick="setTab('businesses')">Businesses</button>
+        <button class="${adminTab==='feedback'?'on':''}" onclick="setTab('feedback')">Private feedback</button>
+      </div>
+    </div>
+    ${adminTab==='analytics'?adminAnalytics():adminTab==='businesses'?adminBusinesses():adminFeedback()}
+  </div>`;
+}
+function setTab(t){ adminTab=t; render(); }
+
+function metrics(){
+  const ev=db.events, rv=db.reviews;
+  const scans=ev.filter(e=>e.type==='scan').length;
+  const ratings=ev.filter(e=>e.type==='rating');
+  const posted=rv.length;
+  const pos=ratings.filter(e=>e.rating>=4).length;
+  const neg=ratings.filter(e=>e.rating<=3).length;
+  const conv=scans?Math.round(posted/scans*100):0;
+  const breakdown=[5,4,3,2,1].map(s=>({s,n:ratings.filter(e=>e.rating===s).length}));
+  return {scans,posted,pos,neg,conv,breakdown,totalRatings:ratings.length};
+}
+function adminAnalytics(){
+  const m=metrics();
+  const maxB=Math.max(1,...m.breakdown.map(x=>x.n));
+  const recent=[...db.reviews].sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,8);
+  return `
+  <div class="cards">
+    <div class="stat"><div class="k">Total scans</div><div class="v">${m.scans}</div><div class="s">QR opens</div></div>
+    <div class="stat accent"><div class="k">Reviews posted</div><div class="v">${m.posted}</div><div class="s">to Google</div></div>
+    <div class="stat"><div class="k">Positive (4–5★)</div><div class="v">${m.pos}</div><div class="s">happy guests</div></div>
+    <div class="stat"><div class="k">Critical (1–3★)</div><div class="v">${m.neg}</div><div class="s">improvement signals</div></div>
+    <div class="stat"><div class="k">Conversion</div><div class="v">${m.conv}%</div><div class="s">scan → review</div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Rating breakdown</h3>
+      <div class="sub">Every rating is counted — happy and unhappy alike.</div>
+      ${m.breakdown.map(x=>`
+        <div class="bar">
+          <div class="lbl">${x.s} <span style="color:var(--gold)">★</span></div>
+          <div class="track"><div class="fill" style="width:${x.n/maxB*100}%"></div></div>
+          <div class="n">${x.n}</div>
+        </div>`).join('')}
+      ${m.totalRatings===0?'<div class="empty">No ratings yet — try the customer demo above.</div>':''}
+    </div>
+    <div class="panel">
+      <h3>Why this is compliant</h3>
+      <div class="sub">The two things Google & the FTC penalise — avoided by design.</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:11px"><span style="color:var(--sage);font-weight:800">✓</span><div><b>No review gating.</b> <span style="color:var(--ink2)">Every guest can reach the public review, regardless of stars.</span></div></div>
+        <div style="display:flex;gap:11px"><span style="color:var(--sage);font-weight:800">✓</span><div><b>No fabrication.</b> <span style="color:var(--ink2)">AI only shapes the guest’s own words — it never invents experiences.</span></div></div>
+        <div style="display:flex;gap:11px"><span style="color:var(--sage);font-weight:800">✓</span><div><b>Private feedback ≠ suppression.</b> <span style="color:var(--ink2)">Offered to everyone as a choice, never as a redirect away from Google.</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Recent activity</h3>
+    <div class="sub">Reviews guests chose to post.</div>
+    ${recent.length?`<table>
+      <thead><tr><th>When</th><th>Rating</th><th>Review (guest’s words)</th></tr></thead>
+      <tbody>${recent.map(r=>`<tr>
+        <td style="white-space:nowrap;color:var(--ink2)">${fmtDate(r.created_at)}</td>
+        <td><span class="pill ${r.rating>=4?'pos':'neg'}">${r.rating}★</span></td>
+        <td class="snip">${esc(trim(r.generated_review,180))}</td>
+      </tr>`).join('')}</tbody></table>`
+      :'<div class="empty">No reviews yet. Open the customer demo above and post one.</div>'}
+  </div>`;
+}
+
+function adminBusinesses(){
+  return `
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div><h3>Your businesses</h3><div class="sub" style="margin:0">Each gets a unique QR code and review link.</div></div>
+      <button class="btn btn-primary" style="width:auto;padding:11px 18px" onclick="openBizForm()">+ Add business</button>
+    </div>
+    <div class="bizlist">
+      ${db.businesses.map(b=>`
+        <div class="biz">
+          <div class="av">${esc(b.name.slice(0,1).toUpperCase())}</div>
+          <div class="meta">
+            <div class="nm">${esc(b.name)}</div>
+            <div class="dt"><span class="statusdot ${b.status==='active'?'':'off'}"></span>${esc(b.business_type)} · /review/${esc(b.qr_slug)}</div>
+          </div>
+          <div class="acts">
+            <button class="mini" onclick="openQR('${b.id}')">QR code</button>
+            <button class="mini" onclick="openBizForm('${b.id}')">Edit</button>
+            <button class="mini danger" onclick="delBiz('${b.id}')">Remove</button>
+          </div>
+        </div>`).join('')}
+      ${db.businesses.length===0?'<div class="empty">No businesses yet.</div>':''}
+    </div>
+  </div>`;
+}
+
+function adminFeedback(){
+  const fb=[...db.feedback].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  return `
+  <div class="panel">
+    <h3>Private feedback</h3>
+    <div class="sub">Shared with you directly by guests. This is internal — it is never posted anywhere public.</div>
+    ${fb.length?`<table>
+      <thead><tr><th>When</th><th>Rating</th><th>Business</th><th>Feedback</th></tr></thead>
+      <tbody>${fb.map(f=>{const b=bizById(f.business_id);return `<tr>
+        <td style="white-space:nowrap;color:var(--ink2)">${fmtDate(f.created_at)}</td>
+        <td><span class="pill ${f.rating>=4?'pos':'neg'}">${f.rating}★</span></td>
+        <td style="white-space:nowrap">${esc(b?b.name:'—')}</td>
+        <td class="snip">${esc(f.feedback)}</td>
+      </tr>`}).join('')}</tbody></table>`
+      :'<div class="empty">No private feedback yet.</div>'}
+  </div>`;
+}
+
+/* ---------- modals ---------- */
+function openModal(html){ document.getElementById('modal').innerHTML=html; document.getElementById('ov').classList.add('show'); }
+function closeModal(){ document.getElementById('ov').classList.remove('show'); }
+
+function openBizForm(id){
+  const b=id?bizById(id):null;
+  openModal(`
+    <div class="mh"><h3>${b?'Edit business':'Add business'}</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mb">
+      <label class="fld">Business name</label>
+      <input class="txt" id="f-name" value="${b?esc(b.name):''}" placeholder="e.g. Maple & Steam Cafe">
+      <label class="fld">Business type</label>
+      <input class="txt" id="f-type" value="${b?esc(b.business_type):''}" placeholder="Cafe, Restaurant, Salon…">
+      <label class="fld">Google review URL</label>
+      <input class="txt" id="f-url" value="${b?esc(b.google_review_url):''}" placeholder="https://maps.app.goo.gl/… or writereview?placeid=…">
+      <div class="hint">Find this in Google Business Profile → Get more reviews → copy link.</div>
+      <label class="fld">Photo URL <span style="font-weight:500;color:var(--ink2)">(optional)</span></label>
+      <input class="txt" id="f-photo" value="${b&&b.photo_url?esc(b.photo_url):''}" placeholder="https://…">
+      <div class="hint">Shown on the welcome screen. Leave blank for none.</div>
+      <label class="fld">QR slug</label>
+      <input class="txt" id="f-slug" value="${b?esc(b.qr_slug):''}" placeholder="maple-steam">
+      <label class="check"><input type="checkbox" id="f-active" ${(!b||b.status==='active')?'checked':''}><span>Active (QR is live)</span></label>
+      <div class="stack"><button class="btn btn-primary" onclick="saveBiz(${b?`'${b.id}'`:'null'})">${b?'Save changes':'Add business'}</button></div>
+    </div>`);
+}
+function slugify(s){ return s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+function saveBiz(id){
+  const name=val('f-name').trim(), type=val('f-type').trim(), url=val('f-url').trim(), photo=val('f-photo').trim();
+  let slug=val('f-slug').trim(); const active=document.getElementById('f-active').checked;
+  if(!name){ toast('Name is required'); return; }
+  if(!slug) slug=slugify(name);
+  if(id){ const b=bizById(id); Object.assign(b,{name,business_type:type||'Business',google_review_url:url,photo_url:photo,qr_slug:slug,status:active?'active':'inactive'}); }
+  else{ db.businesses.push({id:uid(),name,business_type:type||'Business',google_review_url:url||'https://search.google.com/local/writereview?placeid=DEMO',photo_url:photo,qr_slug:slug,status:active?'active':'inactive',created_at:now()}); }
+  save('businesses'); closeModal(); fillBizPick(); render(); toast(id?'Saved':'Business added');
+}
+function delBiz(id){
+  openModal(`<div class="mh"><h3>Remove business?</h3><button class="x" onclick="closeModal()">×</button></div>
+   <div class="mb"><p style="color:var(--ink2)">This removes <b>${esc(bizById(id).name)}</b> from your dashboard. Its existing analytics stay in this session.</p>
+   <div class="row" style="margin-top:20px"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+   <button class="btn btn-primary" onclick="confirmDel('${id}')">Remove</button></div></div>`);
+}
+function confirmDel(id){ db.businesses=db.businesses.filter(b=>b.id!==id); save('businesses'); if(activeBizId===id)activeBizId=db.businesses[0]?.id||null; closeModal(); fillBizPick(); render(); toast('Removed'); }
+
+function openQR(id){
+  const b=bizById(id);
+  const base='https://reviewassistant.app/review/';
+  const link=base+b.qr_slug;
+  openModal(`
+    <div class="mh"><h3>QR code — ${esc(b.name)}</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mb"><div class="qrwrap">
+      <div class="qrcard" id="qrcard"></div>
+      <div class="qrurl">${esc(link)}</div>
+      <div class="stack" style="width:100%">
+        <button class="btn btn-primary" onclick="dlQR('${esc(b.qr_slug)}')">Download PNG</button>
+        <div class="hint" style="text-align:center">Print on tables, bills, menus or packaging. The slug points guests to this business’s rating screen.</div>
+      </div>
+    </div></div>`);
+  setTimeout(()=>{ const el=document.getElementById('qrcard'); el.innerHTML=''; new QRCode(el,{text:link,width:200,height:200,colorDark:'#2b2320',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H}); },40);
+}
+function dlQR(slug){
+  const cv=document.querySelector('#qrcard canvas');
+  const img=document.querySelector('#qrcard img');
+  let url; if(cv){url=cv.toDataURL('image/png');} else if(img){url=img.src;} else {toast('QR not ready');return;}
+  const a=document.createElement('a'); a.href=url; a.download='qr-'+slug+'.png'; a.click(); toast('QR downloaded');
+}
+
+/* =================================================================
+   helpers
+==================================================================*/
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function trim(s,n){ s=s||''; return s.length>n?s.slice(0,n).trim()+'…':s; }
+function val(id){ const e=document.getElementById(id); return e?e.value:''; }
+function fmtDate(iso){ const d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1900); }
+
+/* boot */
+(async function(){ await loadDB(); fillBizPick(); if(!db.events.some(e=>e.type==='scan'&&e.business_id===activeBizId)) logEvent(activeBizId,'scan'); render(); })();
+</script>
